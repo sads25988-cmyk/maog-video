@@ -44,6 +44,12 @@ export const Shot: React.FC<{
   </Sequence>
 );
 
+export const Sequenced: React.FC<{ from: number; dur: number; children: React.ReactNode }> = (p) => (
+  <Sequence from={p.from} durationInFrames={p.dur}>
+    {p.children}
+  </Sequence>
+);
+
 const ShotInner: React.FC<{
   dur: number;
   bg: string;
