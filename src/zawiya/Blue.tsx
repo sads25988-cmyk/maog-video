@@ -5,7 +5,7 @@ import React from "react";
 import { AbsoluteFill, Audio, Img, interpolate, staticFile, useCurrentFrame } from "remotion";
 import { At, BLACK, Cursor, FONT, Grain, Mark, SKY, Sequenced, WHITE, Words, clamp, ease, pop, rise } from "./kit";
 
-export const BLUE_FRAMES = 675;
+export const BLUE_FRAMES = 615;
 
 const NAVY = "#14284B";
 const SWASH = "'swsh' 1, 'ss01' 1";
@@ -196,7 +196,7 @@ const PANEL: React.CSSProperties = { position: "absolute", background: "#1D1E22"
 // Montage: a motion-design workspace (tools, live preview, layers, keyframes, graph).
 const Editing: React.FC = () => {
   const f = useCurrentFrame();
-  const t = (f % 90) / 90; // playhead loop
+  const t = (f % 75) / 75; // playhead loop
   const bounce = Math.abs(Math.sin(f / 7.5 * Math.PI / 2));
   const up = rise(f, 4, 16);
   const trackL = 330;
@@ -371,12 +371,12 @@ export const BlueAd: React.FC = () => {
       <Sequenced from={0} dur={60}><Desktop /></Sequenced>
       <Scene from={60} dur={45} seed={0} word="زاويـــة"><Question /></Scene>
       <Scene from={105} dur={90} seed={1} word="عـروض"><Decks /></Scene>
-      <Scene from={195} dur={135} seed={2} word="مونتـاج"><Editing /></Scene>
-      <Scene from={330} dur={75} seed={3} word="تصـاميم"><Social /></Scene>
-      <Scene from={405} dur={120} seed={4} word="هـويات"><Identity /></Scene>
-      <Scene from={525} dur={60} seed={5} word="سـيرة"><Cv /></Scene>
-      <Sequenced from={585} dur={90}><End /></Sequenced>
-      {f > 60 && f < 585 ? (
+      <Scene from={195} dur={75} seed={2} word="مونتـاج"><Editing /></Scene>
+      <Scene from={270} dur={75} seed={3} word="تصـاميم"><Social /></Scene>
+      <Scene from={345} dur={120} seed={4} word="هـويات"><Identity /></Scene>
+      <Scene from={465} dur={60} seed={5} word="سـيرة"><Cv /></Scene>
+      <Sequenced from={525} dur={90}><End /></Sequenced>
+      {f > 60 && f < 525 ? (
         <Img src={staticFile("zawiya/word.png")} style={{ position: "absolute", top: 1810, left: 465, width: 150, opacity: 0.6 }} />
       ) : null}
       <Grain />
