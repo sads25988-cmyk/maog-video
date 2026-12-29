@@ -5,7 +5,7 @@ import { AbsoluteFill, Audio, Img, interpolate, staticFile, useCurrentFrame } fr
 import { At, BLACK, EndCard, FONT, Grain, Mark, SKY, Sequenced, Shot, WHITE, Words, clamp, pop, rise } from "./kit";
 
 export const WHY_FRAMES = 794;
-export const BRANDS_FRAMES = 540;
+export const BRANDS_FRAMES = 390;
 
 const PAPER = "#FBFBFC";
 const NAVY = "#14284B";
@@ -117,7 +117,7 @@ const S3: React.FC = () => {
   );
 };
 
-// 4 — "what it changes for them": the brand cards stack up.
+// 4 — "what it changes for them": the work cards stack up.
 const S4: React.FC = () => {
   const f = useCurrentFrame();
   return (
@@ -126,11 +126,11 @@ const S4: React.FC = () => {
         <Words text="وش يتغيّر" at={0} size={150} weight={900} color={NAVY} />
         <Words text="عندها" at={8} size={110} weight={300} color={NAVY} style={{ marginTop: -50 }} />
       </At>
-      {[9, 1, 8, 10, 4].map((l, i) => {
+      {["shop", "croissants", "bag", "car", "cups"].map((n, i) => {
         const w = 500 + i * 70;
         return (
-          <div key={l} style={{ position: "absolute", left: 540 - w / 2, top: 690 + i * 115, width: w, height: 190 + i * 8, background: "#F4F5F7", borderRadius: 22, boxShadow: SHADOW, display: "flex", alignItems: "center", justifyContent: "center", transform: `translateY(${(1 - pop(f, 2 + i * 4)) * 260}px)`, opacity: Math.min(1, pop(f, 2 + i * 4)) }}>
-            <Img src={src(`logo${l}.png`)} style={{ height: 130 + i * 8, maxWidth: w - 80, objectFit: "contain", mixBlendMode: "multiply" }} />
+          <div key={n} style={{ position: "absolute", left: 540 - w / 2, top: 700 + i * 130, width: w, height: 300 + i * 40, borderRadius: 26, overflow: "hidden", boxShadow: SHADOW, transform: `translateY(${(1 - pop(f, 2 + i * 4)) * 260}px)`, opacity: Math.min(1, pop(f, 2 + i * 4)) }}>
+            <Img src={src(`${n}.jpg`)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
           </div>
         );
       })}
@@ -334,33 +334,10 @@ export const WhiteRef: React.FC = () => (
   </AbsoluteFill>
 );
 
-// ---------- Brands and work ----------
-
-const Logos: React.FC = () => {
-  const f = useCurrentFrame();
-  return (
-    <AbsoluteFill style={{ background: PAPER }}>
-      <At y={220}>
-        <Words text="علامات" at={2} size={80} weight={400} />
-        <Words text="وثقوا فينا" at={10} size={160} weight={900} color={NAVY} style={{ marginTop: -30 }} />
-      </At>
-      {Array.from({ length: 13 }, (_, i) => {
-        const last = i === 12;
-        const col = last ? 1 : i % 3;
-        const row = Math.floor(i / 3);
-        const p = pop(f, 30 + i * 6);
-        return (
-          <div key={i} style={{ position: "absolute", left: 60 + (2 - col) * 330, top: 620 + row * 220, width: 300, height: 195, background: "#fff", borderRadius: 26, boxShadow: SHADOW, display: "flex", alignItems: "center", justifyContent: "center", transform: `scale(${p})`, opacity: Math.min(1, p) }}>
-            <Img src={src(`logo${i}.png`)} style={{ maxWidth: 260, maxHeight: 165, objectFit: "contain" }} />
-          </div>
-        );
-      })}
-    </AbsoluteFill>
-  );
-};
+// ---------- The work ----------
 
 // Full-bleed identity shots, cut on the beat.
-const Identity: React.FC<{ title: string; shots: string[]; each: number }> = ({ title, shots, each }) => (
+export const Identity: React.FC<{ title: string; shots: string[]; each: number }> = ({ title, shots, each }) => (
   <AbsoluteFill style={{ background: BLACK }}>
     {shots.map((n, i) => (
       <Sequenced key={n} from={i * each} dur={each}>
@@ -386,7 +363,7 @@ const Flash: React.FC<{ n: string }> = ({ n }) => {
 };
 
 // Social work: posters on a turning 3D carousel.
-const Carousel: React.FC = () => {
+export const Carousel: React.FC = () => {
   const f = useCurrentFrame();
   const list = ["lav2.jpg", "eclat1.jpg", "blue2.jpg", "assaf1.jpg", "lav1.jpg", "eclat2.jpg", "blue1.jpg", "lav3.jpg"];
   const pos = interpolate(f, [0, 120], [0, 5.5], clamp);
@@ -410,15 +387,14 @@ const Carousel: React.FC = () => {
 export const BrandsAd: React.FC = () => (
   <AbsoluteFill style={{ background: PAPER, fontFamily: FONT }}>
     <Audio src={staticFile("zawiya/brands.wav")} />
-    <Shot from={0} dur={150} bg={PAPER}><Logos /></Shot>
-    <Shot from={150} dur={90} bg={BLACK}>
+    <Shot from={0} dur={90} bg={BLACK}>
       <Identity title="هوية كرم" each={18} shots={["car.jpg", "cups.jpg", "man1.jpg", "hand.jpg", "camel.jpg"]} />
     </Shot>
-    <Shot from={240} dur={90} bg={BLACK}>
+    <Shot from={90} dur={90} bg={BLACK}>
       <Identity title={"هوية Cofe\u00a0Cool"} each={18} shots={["shop.jpg", "cookie.jpg", "cold.jpg", "croissants.jpg", "iced.jpg"]} />
     </Shot>
-    <Shot from={330} dur={126} bg={BLACK}><Carousel /></Shot>
-    <Shot from={456} dur={84} bg={BLACK} hold>
+    <Shot from={180} dur={126} bg={BLACK}><Carousel /></Shot>
+    <Shot from={306} dur={84} bg={BLACK} hold>
       <EndCard line="خبرة «فاصلة» ورا زاوية." cta="أرسل لنا مشروعك" />
     </Shot>
     <Grain />

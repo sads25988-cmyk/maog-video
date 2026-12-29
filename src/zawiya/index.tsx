@@ -5,6 +5,7 @@ import { CAFE_FRAMES, CafeAd } from "./CafeAd";
 import { CHAT_FRAMES, ChatAd } from "./ChatAd";
 import { DECK_FRAMES, DeckAd } from "./DeckAd";
 import { BRANDS_FRAMES, BrandsAd, WHY_FRAMES, WhiteRef } from "./WhiteRef";
+import { SERVICES_FRAMES, ServicesAd } from "./Services";
 import { FPS, H, W } from "./kit";
 
 // Thmanyah Sans is not committed: copy the woff2 files into public/zawiya/font/.
@@ -17,6 +18,7 @@ Promise.all(
 
 const Root: React.FC = () => (
   <>
+    <Composition id="ServicesAd" component={ServicesAd} durationInFrames={SERVICES_FRAMES} fps={FPS} width={W} height={H} />
     <Composition id="WhiteRef" component={WhiteRef} durationInFrames={WHY_FRAMES} fps={FPS} width={W} height={H} />
     <Composition id="BrandsAd" component={BrandsAd} durationInFrames={BRANDS_FRAMES} fps={FPS} width={W} height={H} />
     <Composition id="CafeAd" component={CafeAd} durationInFrames={CAFE_FRAMES} fps={FPS} width={W} height={H} />
