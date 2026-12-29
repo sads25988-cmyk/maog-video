@@ -5,7 +5,7 @@ import React from "react";
 import { AbsoluteFill, Audio, Img, interpolate, staticFile, useCurrentFrame } from "remotion";
 import { At, BLACK, Cursor, FONT, Grain, Mark, SKY, Sequenced, WHITE, Words, clamp, ease, pop, rise } from "./kit";
 
-export const BLUE_FRAMES = 678;
+export const BLUE_FRAMES = 675;
 
 const NAVY = "#14284B";
 const SWASH = "'swsh' 1, 'ss01' 1";
@@ -23,6 +23,20 @@ const Bg: React.FC = () => {
 };
 
 // Giant soft marks passing through the edges of every scene.
+// Big outlined words sliding diagonally behind everything.
+const Bands: React.FC<{ word: string; seed: number }> = ({ word, seed }) => {
+  const f = useCurrentFrame();
+  return (
+    <AbsoluteFill style={{ transform: `rotate(${seed % 2 ? 9 : -9}deg) scale(1.3)` }}>
+      {[500, 1010, 1520].map((y, i) => (
+        <div key={y} style={{ position: "absolute", top: y, left: -1500 + (i % 2 ? -1 : 1) * f * 11, width: 4200, textAlign: "center", whiteSpace: "nowrap", fontSize: 250, fontWeight: 900, color: "transparent", WebkitTextStroke: "2px rgba(255,255,255,.17)" }}>
+          {Array(5).fill(word).join("  •  ")}
+        </div>
+      ))}
+    </AbsoluteFill>
+  );
+};
+
 const Floaters: React.FC<{ seed: number }> = ({ seed }) => {
   const f = useCurrentFrame();
   const spots = [
@@ -33,7 +47,7 @@ const Floaters: React.FC<{ seed: number }> = ({ seed }) => {
   return (
     <>
       {spots.map(([x, y, s], i) => (
-        <div key={i} style={{ position: "absolute", left: x, top: y - f * (i ? 1.6 : -1.2), transform: `rotate(${f * (i ? -0.7 : 0.9) + seed * 40}deg) scale(${pop(f, i * 3)})`, filter: `drop-shadow(0 40px 40px rgba(4,14,35,.4)) blur(${i ? 2 : 0}px)`, opacity: 0.95 }}>
+        <div key={i} style={{ position: "absolute", left: x, top: y - f * (i ? 4.5 : -3.5), transform: `rotate(${f * (i ? -2.6 : 3.2) + seed * 40}deg) scale(${pop(f, i * 3)})`, filter: `drop-shadow(0 40px 40px rgba(4,14,35,.4)) blur(${i ? 2 : 0}px)`, opacity: 0.95 }}>
           <Mark size={s} at={-40} color={i ? NAVY : WHITE} />
         </div>
       ))}
@@ -41,22 +55,28 @@ const Floaters: React.FC<{ seed: number }> = ({ seed }) => {
   );
 };
 
-// A scene: blurred zoom in, quick upward whip out.
-const Scene: React.FC<{ from: number; dur: number; seed?: number; children: React.ReactNode }> = (p) => (
+const BEAT = 15; // 120 bpm at 30 fps; every cut lands on a beat
+
+// A scene: spin-zoom in, sideways whip out, with a bump on every beat.
+const Scene: React.FC<{ from: number; dur: number; seed: number; word: string; children: React.ReactNode }> = (p) => (
   <Sequenced from={p.from} dur={p.dur}>
     <SceneInner {...p} />
   </Sequenced>
 );
 
-const SceneInner: React.FC<{ dur: number; seed?: number; children: React.ReactNode }> = ({ dur, seed = 0, children }) => {
+const SceneInner: React.FC<{ dur: number; seed: number; word: string; children: React.ReactNode }> = ({ dur, seed, word, children }) => {
   const f = useCurrentFrame();
-  const enter = rise(f, 0, 11);
-  const exit = interpolate(f, [dur - 7, dur], [0, 1], clamp);
-  const blur = (1 - enter) * 22 + exit * 26;
+  const enter = rise(f, 0, 9);
+  const exit = interpolate(f, [dur - 6, dur], [0, 1], clamp);
+  const dir = seed % 2 ? -1 : 1;
+  const beat = Math.exp(-(f % BEAT) / 3) * 0.028;
+  const blur = (1 - enter) * 20 + exit * 30;
   return (
-    <AbsoluteFill style={{ transform: `translateY(${-exit * exit * 620}px) scale(${1.16 - 0.16 * enter + f * 0.00035})`, filter: blur > 0.3 ? `blur(${blur}px)` : undefined, opacity: Math.min(1, enter * 1.6) }}>
+    <AbsoluteFill style={{ transform: `translateX(${dir * exit * exit * 1100}px) rotate(${dir * ((1 - enter) * -9 + exit * 7) + Math.sin(f / 16) * 0.8}deg) scale(${1.28 - 0.28 * enter + beat + f * 0.0006})`, filter: blur > 0.3 ? `blur(${blur}px)` : undefined, opacity: Math.min(1, enter * 1.8) }}>
+      <Bands word={word} seed={seed} />
       <Floaters seed={seed} />
       {children}
+      <AbsoluteFill style={{ background: "#fff", opacity: interpolate(f, [0, 6], [0.55, 0], clamp) }} />
     </AbsoluteFill>
   );
 };
@@ -90,7 +110,7 @@ const Fly: React.FC<{ x: number; y: number; w: number; h: number; at: number; ti
   const f = useCurrentFrame();
   const p = pop(f, at);
   return (
-    <div style={{ position: "absolute", left: x, top: y + (1 - p) * 700 + Math.sin((f + at * 3) / 18) * 12, width: w, height: h, borderRadius: 30, overflow: "hidden", boxShadow: SHADOW, opacity: Math.min(1, p * 2), transform: `perspective(1600px) rotateX(${(1 - p) * 55}deg) rotateY(${tilt + Math.sin(f / 30) * 6}deg) rotate(${tilt / 3}deg)` }}>
+    <div style={{ position: "absolute", left: x + Math.cos((f + at * 5) / 11) * 18, top: y + (1 - p) * 900 + Math.sin((f + at * 3) / 9) * 26, width: w, height: h, borderRadius: 30, overflow: "hidden", boxShadow: SHADOW, opacity: Math.min(1, p * 2), transform: `perspective(1600px) rotateX(${(1 - p) * 55}deg) rotateY(${tilt + Math.sin((f + at) / 11) * 20}deg) rotate(${tilt / 3 + Math.sin((f + at) / 13) * 4}deg) scale(${1 + Math.exp(-(f % BEAT) / 3) * 0.035})` }}>
       {children}
     </div>
   );
@@ -103,9 +123,9 @@ const APPS = ["#e9eef5", "#9fb4d6", "#5b7fc0", "#cfd8e8", "#31589c", "#b9c7e0", 
 // Opening: a home screen, the cursor finds the Zawiya app, clicks, the icon fills the frame.
 const Desktop: React.FC = () => {
   const f = useCurrentFrame();
-  const go = rise(f, 10, 34);
-  const press = interpolate(f, [47, 50, 56], [0, 1, 0], clamp);
-  const zoom = interpolate(f, [56, 76], [0, 1], { ...clamp, easing: ease });
+  const go = rise(f, 3, 24);
+  const press = interpolate(f, [28, 31, 36], [0, 1, 0], clamp);
+  const zoom = interpolate(f, [36, 58], [0, 1], { ...clamp, easing: ease });
   let k = 0;
   return (
     <AbsoluteFill>
@@ -125,7 +145,7 @@ const Desktop: React.FC = () => {
         <Words text="زاويـــة" at={8} size={56} weight={900} color={WHITE} />
       </At>
       <Cursor x={interpolate(go, [0, 1], [980, 555])} y={interpolate(go, [0, 1], [1760, 830]) - Math.sin(go * Math.PI) * 120} press={press} />
-      <AbsoluteFill style={{ background: BLACK, opacity: interpolate(f, [68, 76], [0, 1], clamp) }} />
+      <AbsoluteFill style={{ background: BLACK, opacity: interpolate(f, [50, 60], [0, 1], clamp) }} />
     </AbsoluteFill>
   );
 };
@@ -162,49 +182,138 @@ const Decks: React.FC = () => (
   </AbsoluteFill>
 );
 
-const CLIPS = ["car", "cold", "man3", "croissants", "cookie", "man2", "iced", "cups"];
+const LAYERS = [
+  ["الشعـار", "#98D3F3", 0.02, 0.62],
+  ["العنـوان", "#E7C65B", 0.12, 0.8],
+  ["الأشكـال", "#C58AE0", 0.22, 0.7],
+  ["الحركـة", "#7BD6A0", 0.3, 0.95],
+  ["الخلفيـة", "#E58A7A", 0, 1],
+  ["الصـوت", "#8FA8FF", 0, 0.9],
+] as const;
 
+const PANEL: React.CSSProperties = { position: "absolute", background: "#1D1E22", borderRadius: 14, border: "2px solid #35373E" };
+
+// Montage: a motion-design workspace (tools, live preview, layers, keyframes, graph).
 const Editing: React.FC = () => {
   const f = useCurrentFrame();
+  const t = (f % 90) / 90; // playhead loop
+  const bounce = Math.abs(Math.sin(f / 7.5 * Math.PI / 2));
+  const up = rise(f, 4, 16);
+  const trackL = 330;
+  const trackW = 640;
   return (
     <AbsoluteFill>
-      <Boxed y={230} w={900} h={280} lines={[["مونتـاج", 180, 900]]} />
-      <Fly x={170} y={610} w={740} h={830} at={12} tilt={-8}>
-        <Photo n={CLIPS[Math.floor(f / 12) % CLIPS.length]} />
-      </Fly>
-      <div style={{ position: "absolute", left: 0, right: 0, top: 1490, height: 320, direction: "ltr", background: "rgba(7,14,30,.6)", transform: `translateY(${(1 - rise(f, 18, 14)) * 420}px)` }}>
-        <div style={{ position: "absolute", left: 540 - f * 13, top: 26, display: "flex", gap: 6 }}>
-          {Array.from({ length: 22 }, (_, i) => (
-            <Img key={i} src={src(CLIPS[i % CLIPS.length])} style={{ width: 156, height: 150, objectFit: "cover", borderRadius: 14, border: `3px solid ${SKY}` }} />
+      <Boxed y={130} w={760} h={240} lines={[["مونتـاج", 150, 900]]} />
+      <div style={{ position: "absolute", left: 30, top: 430, width: 1020, height: 1350, borderRadius: 30, background: "#111215", boxShadow: SHADOW, direction: "ltr", transform: `translateY(${(1 - up) * 1300}px) perspective(2200px) rotateX(${(1 - up) * 30 + 2}deg) rotateY(${Math.sin(f / 26) * 5}deg)` }}>
+        {/* tool bar */}
+        <div style={{ position: "absolute", left: 30, top: 24, display: "flex", gap: 22 }}>
+          {Array.from({ length: 9 }, (_, i) => (
+            <div key={i} style={{ width: 42, height: 42, borderRadius: i % 3 ? 8 : 24, background: i === Math.floor(f / 15) % 9 ? SKY : "#3A3C44" }} />
           ))}
         </div>
-        <div style={{ position: "absolute", left: 540 - f * 13, top: 196, display: "flex", gap: 7, alignItems: "center", height: 100 }}>
-          {Array.from({ length: 240 }, (_, i) => (
-            <div key={i} style={{ width: 8, borderRadius: 4, flexShrink: 0, background: SKY, height: 12 + Math.abs(Math.sin(i * 1.7) * Math.sin(i * 0.31)) * 86 }} />
+        {/* preview */}
+        <div style={{ ...PANEL, left: 20, top: 92, width: 976, height: 600, overflow: "hidden", background: "#0B1730" }}>
+          <div style={{ position: "absolute", left: 488 - 260, top: 300 - 260, width: 520, height: 520, borderRadius: 300, border: `3px dashed rgba(152,211,243,.5)`, transform: `rotate(${f * 3}deg) scale(${1 + bounce * 0.12})` }} />
+          {[0, 1, 2, 3, 4].map((i) => (
+            <div key={i} style={{ position: "absolute", left: 488 + Math.cos(f / 12 + i * 1.256) * 330 - 30, top: 300 + Math.sin(f / 12 + i * 1.256) * 190 - 30, width: 60, height: 60, borderRadius: i % 2 ? 40 : 10, background: LAYERS[i][1], transform: `rotate(${f * 7}deg)` }} />
           ))}
+          <div style={{ position: "absolute", left: 388, top: 110 + (1 - bounce) * 80, width: 200, height: 200, transform: `rotate(${Math.floor(f / 15) * 90 + rise(f % 15, 0, 8) * 90}deg) scale(${0.9 + bounce * 0.2})` }}>
+            <Mark size={200} at={-40} />
+            <div style={{ position: "absolute", inset: -16, border: "2px solid #4FA3FF" }}>
+              {[[0, 0], [1, 0], [0, 1], [1, 1]].map(([a, b]) => (
+                <div key={`${a}${b}`} style={{ position: "absolute", left: a ? undefined : -8, right: a ? -8 : undefined, top: b ? undefined : -8, bottom: b ? -8 : undefined, width: 14, height: 14, background: "#4FA3FF" }} />
+              ))}
+            </div>
+          </div>
+          <div style={{ position: "absolute", width: "100%", top: 400, textAlign: "center", fontSize: 110, fontWeight: 900, color: WHITE, direction: "rtl", transform: `translateX(${Math.sin(f / 11) * 90}px) scale(${1 + Math.exp(-(f % 15) / 3) * 0.14})` }}>
+            زاويـــة
+          </div>
         </div>
-        <div style={{ position: "absolute", left: 537, top: 8, width: 6, height: 300, background: "#fff", boxShadow: "0 0 20px #fff" }} />
+        {/* timeline */}
+        <div style={{ ...PANEL, left: 20, top: 712, width: 976, height: 420 }}>
+          <div style={{ position: "absolute", left: 24, top: 10, fontSize: 30, color: SKY, fontFamily: "monospace" }}>{`0:00:0${Math.floor(f / 30)}:${String(f % 30).padStart(2, "0")}`}</div>
+          {LAYERS.map(([name, color, from, to], i) => {
+            const grow = rise(f, 12 + i * 3, 14);
+            return (
+              <div key={name} style={{ position: "absolute", top: 58 + i * 58, left: 0, width: "100%", height: 50, borderTop: "1px solid #33353c" }}>
+                <div style={{ position: "absolute", left: 20, top: 9, width: 28, height: 28, borderRadius: 6, background: color }} />
+                <div style={{ position: "absolute", left: 60, top: 2, width: 220, textAlign: "right", color: "#D8DAE0", fontSize: 30, fontWeight: 500, direction: "rtl" }}>{name}</div>
+                <div style={{ position: "absolute", left: trackL + from * trackW + Math.sin(f / 14 + i) * 16, top: 10, width: (to - from) * trackW * grow, height: 30, borderRadius: 6, background: color, opacity: 0.75 }} />
+                {[0.1, 0.45, 0.8].map((k, j) => (
+                  <div key={k} style={{ position: "absolute", left: trackL + (from + (to - from) * k) * trackW + Math.sin(f / 9 + i + j * 2) * 26, top: 15, width: 20, height: 20, background: t * 1 > from + (to - from) * k ? "#FFD24A" : "#fff", transform: `rotate(45deg) scale(${pop(f, 18 + i * 3 + j * 4)})` }} />
+                ))}
+              </div>
+            );
+          })}
+          <div style={{ position: "absolute", left: trackL + t * trackW, top: 14, width: 4, height: 396, background: "#4FA3FF" }}>
+            <div style={{ position: "absolute", left: -12, top: -8, width: 28, height: 28, background: "#4FA3FF", clipPath: "polygon(0 0,100% 0,50% 100%)" }} />
+          </div>
+        </div>
+        {/* graph editor */}
+        <div style={{ ...PANEL, left: 20, top: 1150, width: 976, height: 180 }}>
+          <svg width={972} height={176}>
+            {["#98D3F3", "#E7C65B"].map((c, j) => (
+              <path key={c} stroke={c} strokeWidth={5} fill="none" d={Array.from({ length: 98 }, (_, i) => `${i ? "L" : "M"}${i * 10} ${88 + Math.sin(i / (7 + j * 4) - f / (5 + j * 2) + j * 2) * (62 - j * 20)}`).join("")} />
+            ))}
+            <circle cx={t * 970} cy={88 + Math.sin((t * 97) / 7 - f / 5) * 62} r={13} fill="#fff" />
+          </svg>
+        </div>
       </div>
+      <Cursor x={150 + trackL + t * trackW - 90} y={1185 + Math.sin(f / 10) * 130} press={f % 30 < 5 ? 1 : 0} />
     </AbsoluteFill>
+  );
+};
+
+// Posters ride a turning ring, one step per beat.
+const Ring: React.FC<{ items: string[]; y: number; w: number; h: number; rx: number }> = ({ items, y, w, h, rx }) => {
+  const f = useCurrentFrame();
+  const turn = Math.floor(f / BEAT) + interpolate(f % BEAT, [0, 9], [0, 1], { ...clamp, easing: ease });
+  return (
+    <>
+      {items.map((n, i) => {
+        const a = ((i - turn) / items.length) * Math.PI * 2;
+        const z = Math.cos(a);
+        return (
+          <div key={n} style={{ position: "absolute", left: 540 - w / 2 + Math.sin(a) * rx, top: y + (1 - z) * 60 + (1 - pop(f, i * 2)) * 900, width: w, height: h, borderRadius: 30, overflow: "hidden", boxShadow: SHADOW, zIndex: Math.round(z * 10) + 20, transform: `perspective(1600px) rotateY(${Math.sin(a) * -35}deg) scale(${0.66 + (z + 1) * 0.22})`, filter: z < 0 ? "brightness(.6)" : undefined }}>
+            <Photo n={n} />
+          </div>
+        );
+      })}
+    </>
   );
 };
 
 const Social: React.FC = () => (
   <AbsoluteFill>
     <Boxed y={230} w={940} h={370} lines={[["تصـاميم", 150, 900], ["السوشيـال", 140, 900]]} />
-    <Fly x={60} y={760} w={420} h={740} at={14} tilt={24}><Photo n="lav2" /></Fly>
-    <Fly x={600} y={700} w={420} h={740} at={22} tilt={-24}><Photo n="assaf1" /></Fly>
-    <Fly x={310} y={900} w={460} h={810} at={30} tilt={0}><Photo n="eclat1" /></Fly>
+    <Ring items={["lav2", "assaf1", "eclat1", "blue2", "lav1", "eclat2"]} y={760} w={470} h={830} rx={370} />
   </AbsoluteFill>
 );
 
+// The full identity boards, tall, dragged upwards by the cursor: one swipe each beat pair.
+const Board: React.FC<{ n: string; travel: number }> = ({ n, travel }) => {
+  const f = useCurrentFrame();
+  // three swipes, each a quick drag followed by a short rest
+  const swipe = (i: number) => interpolate(f, [6 + i * 17, 18 + i * 17], [0, 1], { ...clamp, easing: ease });
+  const scroll = ((swipe(0) + swipe(1) + swipe(2)) / 3) * travel;
+  const k = (f - 6) % 17;
+  const dragging = f >= 6 && f < 57 && k < 12;
+  const lift = dragging ? interpolate(k, [0, 12], [0, 1], { ...clamp, easing: ease }) : 1 - rise(f, 0, 6);
+  return (
+    <AbsoluteFill>
+      <div style={{ position: "absolute", left: 150, top: 530, width: 780, height: 1230, borderRadius: 44, overflow: "hidden", boxShadow: SHADOW, border: "10px solid #0B0B0D", background: "#fff", transform: `translateY(${(1 - pop(f, 0)) * 1400}px)` }}>
+        <Img src={src(n)} style={{ position: "absolute", top: -scroll, left: 0, width: 760 }} />
+      </div>
+      <Cursor x={760} y={1600 - lift * 620} press={dragging ? 0.6 : 0} />
+    </AbsoluteFill>
+  );
+};
+
 const Identity: React.FC = () => (
   <AbsoluteFill>
-    <Boxed y={230} w={940} h={370} lines={[["هـويات", 150, 900], ["بصـرية", 140, 900]]} />
-    <Fly x={70} y={690} w={640} h={400} at={12} tilt={16}><Photo n="shop" /></Fly>
-    <Fly x={560} y={960} w={440} h={440} at={20} tilt={-20}><Photo n="hand" /></Fly>
-    <Fly x={80} y={1180} w={430} h={560} at={28} tilt={18}><Photo n="cookie" /></Fly>
-    <Fly x={420} y={1450} w={600} h={340} at={36} tilt={-10}><Photo n="car" /></Fly>
+    <Boxed y={200} w={940} h={290} lines={[["شعـارات وهـويات", 104, 900]]} />
+    <Sequenced from={0} dur={60}><Board n="tall1" travel={2680} /></Sequenced>
+    <Sequenced from={60} dur={60}><Board n="tall2" travel={3900} /></Sequenced>
   </AbsoluteFill>
 );
 
@@ -237,7 +346,8 @@ const Cv: React.FC = () => {
 const End: React.FC = () => {
   const f = useCurrentFrame();
   return (
-    <AbsoluteFill>
+    <AbsoluteFill style={{ transform: `scale(${1 + Math.exp(-(f % BEAT) / 3) * 0.015 + f * 0.0005})` }}>
+      <Floaters seed={1} />
       <At y={470}>
         <Mark size={260} at={0} />
       </At>
@@ -247,7 +357,7 @@ const End: React.FC = () => {
         <Words text="عـروض • مونتـاج • تصـميم" at={28} step={2} size={54} weight={900} color={WHITE} />
         <div style={{ marginTop: 44, padding: "18px 64px 30px", borderRadius: 90, background: WHITE, color: NAVY, fontSize: 56, fontWeight: 900, transform: `scale(${pop(f, 40)})` }}>أرسل طلبـك</div>
       </At>
-      <Cursor x={interpolate(rise(f, 48, 22), [0, 1], [1000, 560])} y={interpolate(rise(f, 48, 22), [0, 1], [1800, 1470])} press={interpolate(f, [72, 75, 81], [0, 1, 0], clamp)} />
+      <Cursor x={interpolate(rise(f, 40, 20), [0, 1], [1000, 560])} y={interpolate(rise(f, 40, 20), [0, 1], [1800, 1470])} press={interpolate(f, [62, 65, 71], [0, 1, 0], clamp)} />
     </AbsoluteFill>
   );
 };
@@ -258,15 +368,15 @@ export const BlueAd: React.FC = () => {
     <AbsoluteFill style={{ fontFamily: FONT, fontFeatureSettings: SWASH, direction: "rtl" }}>
       <Audio src={staticFile("zawiya/blue.wav")} />
       <Bg />
-      <Sequenced from={0} dur={76}><Desktop /></Sequenced>
-      <Scene from={76} dur={62} seed={0}><Question /></Scene>
-      <Scene from={138} dur={96} seed={1}><Decks /></Scene>
-      <Scene from={234} dur={102} seed={2}><Editing /></Scene>
-      <Scene from={336} dur={87} seed={0}><Social /></Scene>
-      <Scene from={423} dur={84} seed={1}><Identity /></Scene>
-      <Scene from={507} dur={72} seed={2}><Cv /></Scene>
-      <Sequenced from={579} dur={99}><End /></Sequenced>
-      {f > 76 && f < 579 ? (
+      <Sequenced from={0} dur={60}><Desktop /></Sequenced>
+      <Scene from={60} dur={45} seed={0} word="زاويـــة"><Question /></Scene>
+      <Scene from={105} dur={90} seed={1} word="عـروض"><Decks /></Scene>
+      <Scene from={195} dur={135} seed={2} word="مونتـاج"><Editing /></Scene>
+      <Scene from={330} dur={75} seed={3} word="تصـاميم"><Social /></Scene>
+      <Scene from={405} dur={120} seed={4} word="هـويات"><Identity /></Scene>
+      <Scene from={525} dur={60} seed={5} word="سـيرة"><Cv /></Scene>
+      <Sequenced from={585} dur={90}><End /></Sequenced>
+      {f > 60 && f < 585 ? (
         <Img src={staticFile("zawiya/word.png")} style={{ position: "absolute", top: 1810, left: 465, width: 150, opacity: 0.6 }} />
       ) : null}
       <Grain />
